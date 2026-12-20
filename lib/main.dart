@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'colors.dart';
 
+import 'package:intl/intl.dart';
+
 class Task {
   String title;
   String time;
@@ -51,7 +53,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
     titleController.clear();
     timeController.clear();
     makeMainTask = false;
-
+    //الواجهه المنبثقة لاضافة مهمه جديدة مع بياناتها
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -74,6 +76,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                       hintText: 'Time (5:30 PM)',
                     ),
                   ),
+                  //فقرة جعل المهمة المضافة مهمة كبرى
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Make this my main task'),
@@ -87,6 +90,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                   ),
                 ],
               ),
+              //فقرة الغاء اضافة مهمه , وتفقد ان وجدت مهمة ووقتها
               actions: [
                 TextButton(
                   onPressed: () {
@@ -110,7 +114,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                           task.isMainTask = false;
                         }
                       }
-
+                      // جزء اضافة المهام
                       tasks.add(
                         Task(
                           title: titleController.text.trim(),
@@ -135,11 +139,14 @@ class _TaskHomePageState extends State<TaskHomePage> {
     );
   }
 
+  //جزء بناء البطاقات وادارتها
   @override
   Widget build(BuildContext context) {
     final Task? mainTask = tasks.where((task) => task.isMainTask).firstOrNull;
     final otherTasks = tasks.where((task) => !task.isMainTask).toList();
-
+    //ربط الوقت والتاريخ بالحاضر
+    final today = DateTime.now();
+    final formattedDate = DateFormat('EEEE, d MMMM').format(today);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -149,7 +156,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Thursday,17 December',
+                formattedDate,
                 style: TextStyle(fontSize: 12, color: AppColors.done),
               ),
               Text(
@@ -165,6 +172,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                 style: TextStyle(fontSize: 13, color: AppColors.done),
               ),
 
+              //جزء بطاقة المهمة الكبرى .
               const SizedBox(height: 18),
 
               if (mainTask != null)
@@ -189,6 +197,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
 
                       const SizedBox(height: 10),
 
+                      //فقرة تفقد انجاز المهمة
                       // Main task title and completion button
                       Row(
                         children: [
@@ -222,7 +231,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                           ),
                         ],
                       ),
-
+                      //فقرة اضافة الوقت
                       const SizedBox(height: 10),
 
                       // Time and delete button
@@ -241,6 +250,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                               color: AppColors.softText,
                             ),
                           ),
+                          //فقرة حذف المهمة الكبرى
                           const Spacer(),
                           IconButton(
                             padding: EdgeInsets.zero,
@@ -263,6 +273,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                   ),
                 ),
 
+              //جزء المهام العادية .
               const SizedBox(height: 22),
 
               Text(
@@ -283,6 +294,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                         color: AppColors.card,
                         borderRadius: BorderRadius.circular(14),
                       ),
+                      //جزء تفقد انجاز المهمة.
                       child: Row(
                         children: [
                           IconButton(
@@ -298,6 +310,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                               color: AppColors.accent,
                             ),
                           ),
+                          //فقرة كتابة المهمة
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -311,6 +324,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                               ),
                             ),
                           ),
+                          //فقرة الوقت
                           Text(
                             task.time,
                             style: TextStyle(
@@ -318,7 +332,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
                               color: AppColors.done,
                             ),
                           ),
-
+                          //فقرة حذف مهمة.
                           IconButton(
                             onPressed: () {
                               setState(() {

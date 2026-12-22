@@ -1,22 +1,10 @@
+
 import 'package:flutter/material.dart';
-
-import 'colors.dart';
-
 import 'package:intl/intl.dart';
 
-class Task {
-  String title;
-  String time;
-  bool isCompleted;
-  bool isMainTask;
-
-  Task({
-    required this.title,
-    required this.time,
-    this.isCompleted = false,
-    this.isMainTask = false,
-  });
-}
+import 'colors.dart';
+import 'task.dart';
+import 'add_task_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -44,109 +32,47 @@ class TaskHomePage extends StatefulWidget {
 class _TaskHomePageState extends State<TaskHomePage> {
   List<Task> tasks = [];
 
-  final TextEditingController titleController = TextEditingController();
-  final TextEditingController timeController = TextEditingController();
-
-  bool makeMainTask = false;
-
-  void showAddTaskDialog() {
-    titleController.clear();
-    timeController.clear();
-    makeMainTask = false;
-    //الواجهه المنبثقة لاضافة مهمه جديدة مع بياناتها
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: AppColors.card,
-              title: const Text('New Task'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: titleController,
-                    decoration: const InputDecoration(hintText: 'Task name'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: timeController,
-                    decoration: const InputDecoration(
-                      hintText: 'Time (5:30 PM)',
-                    ),
-                  ),
-                  //فقرة جعل المهمة المضافة مهمة كبرى
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Make this my main task'),
-                    value: makeMainTask,
-                    activeColor: AppColors.accent,
-                    onChanged: (value) {
-                      setDialogState(() {
-                        makeMainTask = value ?? false;
-                      });
-                    },
-                  ),
-                ],
-              ),
-              //فقرة الغاء اضافة مهمه , وتفقد ان وجدت مهمة ووقتها
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                  },
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.accent,
-                  ),
-                  child: const Text('Cancel'),
-                ),
-                TextButton(
-                  onPressed: () {
-                    if (titleController.text.trim().isEmpty ||
-                        timeController.text.trim().isEmpty) {
-                      return;
-                    }
-
-                    setState(() {
-                      if (makeMainTask) {
-                        for (var task in tasks) {
-                          task.isMainTask = false;
-                        }
-                      }
-                      // جزء اضافة المهام
-                      tasks.add(
-                        Task(
-                          title: titleController.text.trim(),
-                          time: timeController.text.trim(),
-                          isMainTask: makeMainTask,
-                        ),
-                      );
-                    });
-
-                    Navigator.pop(dialogContext);
-                  },
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.accent,
-                  ),
-                  child: const Text('Add Task'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+  // الانتقال إلى صفحة إضافة مهمة جديدة
+  Future<void> openAddTaskPage() async {
+    final newTask = await Navigator.push<Task>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AddTaskPage(),
+      ),
     );
+
+    if (newTask == null) return;
+
+    setState(() {
+      if (newTask.isMainTask) {
+        for (var task in tasks) {
+          task.isMainTask = false;
+        }
+      }
+
+      tasks.add(newTask);
+    });
   }
 
-  //جزء بناء البطاقات وادارتها
+  // تنسيق موعد المهمة
+  String formatTaskSchedule(DateTime scheduledAt) {
+    return DateFormat('d MMM, h:mm a').format(scheduledAt);
+  }
+
+  // جزء بناء البطاقات وإدارتها
   @override
   Widget build(BuildContext context) {
-    final Task? mainTask = tasks.where((task) => task.isMainTask).firstOrNull;
-    final otherTasks = tasks.where((task) => !task.isMainTask).toList();
-    //ربط الوقت والتاريخ بالحاضر
+    final Task? mainTask =
+        tasks.where((task) => task.isMainTask).firstOrNull;
+
+    final otherTasks =
+        tasks.where((task) => !task.isMainTask).toList();
+
+    // ربط التاريخ بالحاضر
     final today = DateTime.now();
-    final formattedDate = DateFormat('EEEE, d MMMM').format(today);
+    final formattedDate =
+        DateFormat('EEEE, d MMMM').format(today);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -157,8 +83,12 @@ class _TaskHomePageState extends State<TaskHomePage> {
             children: [
               Text(
                 formattedDate,
-                style: TextStyle(fontSize: 12, color: AppColors.done),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.done,
+                ),
               ),
+
               Text(
                 'My Tasks',
                 style: TextStyle(
@@ -167,12 +97,16 @@ class _TaskHomePageState extends State<TaskHomePage> {
                   color: AppColors.text,
                 ),
               ),
+
               Text(
                 'One Small Step Every Day',
-                style: TextStyle(fontSize: 13, color: AppColors.done),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.done,
+                ),
               ),
 
-              //جزء بطاقة المهمة الكبرى .
+              // بطاقة المهمة الكبرى
               const SizedBox(height: 18),
 
               if (mainTask != null)
@@ -197,8 +131,7 @@ class _TaskHomePageState extends State<TaskHomePage> {
 
                       const SizedBox(height: 10),
 
-                      //فقرة تفقد انجاز المهمة
-                      // Main task title and completion button
+                      // عنوان المهمة وزر الإنجاز
                       Row(
                         children: [
                           Expanded(
@@ -214,12 +147,14 @@ class _TaskHomePageState extends State<TaskHomePage> {
                               ),
                             ),
                           ),
+
                           IconButton(
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                             onPressed: () {
                               setState(() {
-                                mainTask.isCompleted = !mainTask.isCompleted;
+                                mainTask.isCompleted =
+                                    !mainTask.isCompleted;
                               });
                             },
                             icon: Icon(
@@ -231,10 +166,10 @@ class _TaskHomePageState extends State<TaskHomePage> {
                           ),
                         ],
                       ),
-                      //فقرة اضافة الوقت
+
+                      // موعد المهمة وزر الحذف
                       const SizedBox(height: 10),
 
-                      // Time and delete button
                       Row(
                         children: [
                           const Icon(
@@ -242,16 +177,20 @@ class _TaskHomePageState extends State<TaskHomePage> {
                             size: 15,
                             color: AppColors.softText,
                           ),
+
                           const SizedBox(width: 6),
+
                           Text(
-                            mainTask.time,
+                            formatTaskSchedule(
+                                mainTask.scheduledAt),
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.softText,
                             ),
                           ),
-                          //فقرة حذف المهمة الكبرى
+
                           const Spacer(),
+
                           IconButton(
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
@@ -273,12 +212,15 @@ class _TaskHomePageState extends State<TaskHomePage> {
                   ),
                 ),
 
-              //جزء المهام العادية .
+              // المهام العادية
               const SizedBox(height: 22),
 
               Text(
                 'OTHER TASKS',
-                style: TextStyle(fontSize: 12, color: AppColors.done),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.done,
+                ),
               ),
 
               const SizedBox(height: 10),
@@ -294,13 +236,15 @@ class _TaskHomePageState extends State<TaskHomePage> {
                         color: AppColors.card,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      //جزء تفقد انجاز المهمة.
+
+                      // محتويات بطاقة المهمة
                       child: Row(
                         children: [
                           IconButton(
                             onPressed: () {
                               setState(() {
-                                task.isCompleted = !task.isCompleted;
+                                task.isCompleted =
+                                    !task.isCompleted;
                               });
                             },
                             icon: Icon(
@@ -310,8 +254,10 @@ class _TaskHomePageState extends State<TaskHomePage> {
                               color: AppColors.accent,
                             ),
                           ),
-                          //فقرة كتابة المهمة
+
                           const SizedBox(width: 8),
+
+                          // عنوان المهمة
                           Expanded(
                             child: Text(
                               task.title,
@@ -324,15 +270,17 @@ class _TaskHomePageState extends State<TaskHomePage> {
                               ),
                             ),
                           ),
-                          //فقرة الوقت
+
+                          // التاريخ والوقت
                           Text(
-                            task.time,
+                            formatTaskSchedule(task.scheduledAt),
                             style: TextStyle(
                               fontSize: 11,
                               color: AppColors.done,
                             ),
                           ),
-                          //فقرة حذف مهمة.
+
+                          // حذف المهمة
                           IconButton(
                             onPressed: () {
                               setState(() {
@@ -355,20 +303,20 @@ class _TaskHomePageState extends State<TaskHomePage> {
           ),
         ),
       ),
+
+      // زر إضافة مهمة
       floatingActionButton: FloatingActionButton(
-        onPressed: showAddTaskDialog,
+        onPressed: openAddTaskPage,
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.softText,
-        child: const Icon(Icons.add, size: 28),
+        child: const Icon(
+          Icons.add,
+          size: 28,
+        ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-    );
-  }
 
-  @override
-  void dispose() {
-    titleController.dispose();
-    timeController.dispose();
-    super.dispose();
+      floatingActionButtonLocation:
+          FloatingActionButtonLocation.endFloat,
+    );
   }
 }
